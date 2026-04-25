@@ -30,8 +30,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Tema Aplikasi',
             subtitle: 'Ubah warna tema aplikasi',
             onTap: () async {
-              final result = await Navigator.push(
-                context,
+              final navigator = Navigator.of(context);
+              final result = await navigator.push(
                 MaterialPageRoute(
                   builder: (_) => ThemeSettingsScreen(
                     onThemeChanged: widget.onThemeChanged ?? (_) {},
@@ -40,7 +40,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               );
               // Jika ada result (theme dipilih), pop settings juga
               if (result is AppTheme && mounted) {
-                Navigator.pop(context, result);
+                navigator.pop(result);
               }
             },
           ),

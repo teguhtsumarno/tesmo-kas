@@ -17,7 +17,10 @@ class HeaderListScreen extends StatefulWidget {
 
 class _HeaderListScreenState extends State<HeaderListScreen> {
   List<TransactionHeader> _headers = [];
+  List<TransactionHeader> _filteredHeaders = [];
   bool _isLoading = true;
+  bool _isSearching = false;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -25,12 +28,34 @@ class _HeaderListScreenState extends State<HeaderListScreen> {
     _loadHeaders();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadHeaders() async {
     setState(() => _isLoading = true);
     final headers = await DBHelper.instance.getAllHeaders();
     setState(() {
       _headers = headers;
+      _filteredHeaders = headers;
       _isLoading = false;
+    });
+  }
+
+  void _filterHeaders(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        _filteredHeaders = _headers;
+      } else {
+        _filteredHeaders = _headers.where((header) {
+          final nameLower = header.name.toLowerCase();
+          final descLower = (header.description ?? '').toLowerCase();
+          final queryLower = query.toLowerCase();
+          return nameLower.contains(queryLower) || descLower.contains(queryLower);
+        }).toList();
+      }
     });
   }
 
@@ -47,9 +72,33 @@ class _HeaderListScreenState extends State<HeaderListScreen> {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title: const Text('Tesmo Kas', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  hintText: 'Cari buku kas...',
+                  hintStyle: TextStyle(color: Colors.white70),
+                  border: InputBorder.none,
+                ),
+                onChanged: _filterHeaders,
+              )
+            : const Text('Tesmo Kas', style: TextStyle(fontWeight: FontWeight.bold)),
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            icon: Icon(_isSearching ? Icons.close : Icons.search),
+            onPressed: () {
+              setState(() {
+                _isSearching = !_isSearching;
+                if (!_isSearching) {
+                  _searchController.clear();
+                  _filterHeaders('');
+                }
+              });
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             onPressed: () async {
@@ -71,15 +120,15 @@ class _HeaderListScreenState extends State<HeaderListScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _headers.isEmpty
+          : _filteredHeaders.isEmpty
               ? _buildEmptyState()
               : RefreshIndicator(
                   onRefresh: _loadHeaders,
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),
-                    itemCount: _headers.length,
+                    itemCount: _filteredHeaders.length,
                     itemBuilder: (context, index) =>
-                        _buildHeaderCard(_headers[index]),
+                        _buildHeaderCard(_filteredHeaders[index]),
                   ),
                 ),
       floatingActionButton: FloatingActionButton.extended(
@@ -91,6 +140,23 @@ class _HeaderListScreenState extends State<HeaderListScreen> {
   }
 
   Widget _buildEmptyState() {
+    if (_isSearching && _searchController.text.isNotEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.search_off, size: 80, color: Colors.grey[300]),
+            const SizedBox(height: 16),
+            Text('Tidak ada hasil',
+                style: TextStyle(fontSize: 18, color: Colors.grey[500])),
+            const SizedBox(height: 8),
+            Text('Coba kata kunci lain',
+                style: TextStyle(fontSize: 13, color: Colors.grey[400])),
+          ],
+        ),
+      );
+    }
+    
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,

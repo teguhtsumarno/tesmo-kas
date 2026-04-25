@@ -19,14 +19,23 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   List<FinanceTransaction> _transactions = [];
+  List<FinanceTransaction> _filteredTransactions = [];
   Map<String, double> _summary = {'income': 0, 'expense': 0, 'balance': 0};
   DateTime _selectedMonth = DateTime.now();
   bool _isLoading = true;
+  bool _isSearching = false;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadData() async {
@@ -43,8 +52,27 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     setState(() {
       _transactions = transactions;
+      _filteredTransactions = transactions;
       _summary = summary;
       _isLoading = false;
+    });
+  }
+
+  void _filterTransactions(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        _filteredTransactions = _transactions;
+      } else {
+        _filteredTransactions = _transactions.where((transaction) {
+          final titleLower = transaction.title.toLowerCase();
+          final categoryLower = transaction.category.toLowerCase();
+          final noteLower = (transaction.note ?? '').toLowerCase();
+          final queryLower = query.toLowerCase();
+          return titleLower.contains(queryLower) ||
+              categoryLower.contains(queryLower) ||
+              noteLower.contains(queryLower);
+        }).toList();
+      }
     });
   }
 
@@ -56,19 +84,43 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.header.name,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-            if (widget.header.description != null &&
-                widget.header.description!.isNotEmpty)
-              Text(widget.header.description!,
-                  style: const TextStyle(fontSize: 11, color: Colors.white70)),
-          ],
-        ),
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  hintText: 'Cari transaksi...',
+                  hintStyle: TextStyle(color: Colors.white70),
+                  border: InputBorder.none,
+                ),
+                onChanged: _filterTransactions,
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.header.name,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                  if (widget.header.description != null &&
+                      widget.header.description!.isNotEmpty)
+                    Text(widget.header.description!,
+                        style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                ],
+              ),
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            icon: Icon(_isSearching ? Icons.close : Icons.search),
+            onPressed: () {
+              setState(() {
+                _isSearching = !_isSearching;
+                if (!_isSearching) {
+                  _searchController.clear();
+                  _filterTransactions('');
+                }
+              });
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.history),
             onPressed: () async {
@@ -88,26 +140,28 @@ class _HomeScreenState extends State<HomeScreen> {
               onRefresh: _loadData,
               child: ListView(
                 children: [
-                  _buildMonthSelector(),
-                  _buildSummaryCards(formatter),
-                  if (_summary['income']! > 0 || _summary['expense']! > 0)
+                  if (!_isSearching) _buildMonthSelector(),
+                  if (!_isSearching) _buildSummaryCards(formatter),
+                  if (!_isSearching && (_summary['income']! > 0 || _summary['expense']! > 0))
                     _buildChart(),
                   _buildTransactionList(formatter),
                 ],
               ),
             ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final result = await Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (_) =>
-                    AddTransactionScreen(headerId: widget.header.id!)),
-          );
-          if (result == true) _loadData();
-        },
-        label: const Text('Tambah'),
-      ),
+      floatingActionButton: _isSearching
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          AddTransactionScreen(headerId: widget.header.id!)),
+                );
+                if (result == true) _loadData();
+              },
+              label: const Text('Tambah'),
+            ),
     );
   }
 
@@ -321,24 +375,24 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Transaksi Terbaru',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(_isSearching ? 'Hasil Pencarian' : 'Transaksi Terbaru',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const SizedBox(height: 8),
-          if (_transactions.isEmpty)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text('Belum ada transaksi bulan ini',
-                    style: TextStyle(color: Colors.grey)),
-              ),
-            )
+          if (_filteredTransactions.isEmpty)
+            _buildEmptyState()
+          else if (_isSearching)
+            ...(_filteredTransactions.map((t) => TransactionCard(
+                  transaction: t,
+                  onDelete: () => _deleteTransaction(t.id!),
+                  onTap: () => _editTransaction(t),
+                )))
           else
-            ...(_transactions.take(5).map((t) => TransactionCard(
+            ...(_filteredTransactions.take(5).map((t) => TransactionCard(
                   transaction: t,
                   onDelete: () => _deleteTransaction(t.id!),
                   onTap: () => _editTransaction(t),
                 ))),
-          if (_transactions.length > 5)
+          if (!_isSearching && _filteredTransactions.length > 5)
             TextButton(
               onPressed: () async {
                 await Navigator.push(
@@ -351,6 +405,35 @@ class _HomeScreenState extends State<HomeScreen> {
               child: const Text('Lihat semua transaksi'),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    if (_isSearching && _searchController.text.isNotEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            children: [
+              Icon(Icons.search_off, size: 60, color: Colors.grey[300]),
+              const SizedBox(height: 12),
+              Text('Tidak ada hasil',
+                  style: TextStyle(fontSize: 16, color: Colors.grey[500])),
+              const SizedBox(height: 4),
+              Text('Coba kata kunci lain',
+                  style: TextStyle(fontSize: 12, color: Colors.grey[400])),
+            ],
+          ),
+        ),
+      );
+    }
+    
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.all(32),
+        child: Text('Belum ada transaksi bulan ini',
+            style: TextStyle(color: Colors.grey)),
       ),
     );
   }
