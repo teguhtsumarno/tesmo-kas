@@ -125,7 +125,7 @@ class _HeaderListScreenState extends State<HeaderListScreen> {
               : RefreshIndicator(
                   onRefresh: _loadHeaders,
                   child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                     itemCount: _filteredHeaders.length,
                     itemBuilder: (context, index) =>
                         _buildHeaderCard(_filteredHeaders[index]),
