@@ -4,7 +4,7 @@ import '../database/db_helper.dart';
 import '../models/transaction_header.dart';
 import '../models/theme_preference.dart';
 import '../utils/excel_exporter.dart';
-import 'home_screen.dart';
+import 'transaction_list_screen.dart';
 import 'add_header_screen.dart';
 import 'settings_screen.dart';
 
@@ -192,7 +192,7 @@ class _HeaderListScreenState extends State<HeaderListScreen> {
               await Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => HomeScreen(header: header),
+                  builder: (_) => TransactionListScreen(header: header),
                 ),
               );
               _loadHeaders();

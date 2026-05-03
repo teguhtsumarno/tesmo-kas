@@ -8,20 +8,31 @@ import '../widgets/transaction_card.dart';
 import 'add_transaction_screen.dart';
 import 'history_screen.dart';
 
-class HomeScreen extends StatefulWidget {
+/// Mode filter tampilan transaksi
+enum TransactionFilter { all, month }
+
+class TransactionListScreen extends StatefulWidget {
   final TransactionHeader header;
 
-  const HomeScreen({super.key, required this.header});
+  const TransactionListScreen({super.key, required this.header});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<TransactionListScreen> createState() => _TransactionListScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _TransactionListScreenState extends State<TransactionListScreen> {
   List<FinanceTransaction> _transactions = [];
   List<FinanceTransaction> _filteredTransactions = [];
-  Map<String, double> _summary = {'income': 0, 'expense': 0, 'balance': 0};
+  Map<String, double> _summary = {
+    'income': 0,
+    'expense': 0,
+    'balance': 0,
+    'initial_balance': 0,
+  };
+
+  TransactionFilter _activeFilter = TransactionFilter.all;
   DateTime _selectedMonth = DateTime.now();
+
   bool _isLoading = true;
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
@@ -38,18 +49,32 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  // ── Data Loading ─────────────────────────────────────────────
+
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
-    final transactions = await DBHelper.instance.getTransactionsByHeaderAndMonth(
-      widget.header.id!,
-      _selectedMonth.year,
-      _selectedMonth.month,
-    );
-    final summary = await DBHelper.instance.getSummaryByHeaderAndMonth(
-      widget.header.id!,
-      _selectedMonth.year,
-      _selectedMonth.month,
-    );
+
+    List<FinanceTransaction> transactions;
+    Map<String, double> summary;
+
+    if (_activeFilter == TransactionFilter.all) {
+      // Semua transaksi, saldo = total semua
+      transactions = await DBHelper.instance.getTransactionsByHeader(widget.header.id!);
+      summary = await DBHelper.instance.getSummaryByHeader(widget.header.id!);
+    } else {
+      // Filter per bulan — saldo tetap total semua, income/expense per bulan
+      transactions = await DBHelper.instance.getTransactionsByHeaderAndMonth(
+        widget.header.id!,
+        _selectedMonth.year,
+        _selectedMonth.month,
+      );
+      summary = await DBHelper.instance.getSummaryByHeaderAndMonth(
+        widget.header.id!,
+        _selectedMonth.year,
+        _selectedMonth.month,
+      );
+    }
+
     setState(() {
       _transactions = transactions;
       _filteredTransactions = transactions;
@@ -58,23 +83,24 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  // ── Search ───────────────────────────────────────────────────
+
   void _filterTransactions(String query) {
     setState(() {
       if (query.isEmpty) {
         _filteredTransactions = _transactions;
       } else {
-        _filteredTransactions = _transactions.where((transaction) {
-          final titleLower = transaction.title.toLowerCase();
-          final categoryLower = transaction.category.toLowerCase();
-          final noteLower = (transaction.note ?? '').toLowerCase();
-          final queryLower = query.toLowerCase();
-          return titleLower.contains(queryLower) ||
-              categoryLower.contains(queryLower) ||
-              noteLower.contains(queryLower);
+        final q = query.toLowerCase();
+        _filteredTransactions = _transactions.where((t) {
+          return t.title.toLowerCase().contains(q) ||
+              t.category.toLowerCase().contains(q) ||
+              (t.note ?? '').toLowerCase().contains(q);
         }).toList();
       }
     });
   }
+
+  // ── Build ────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -100,11 +126,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(widget.header.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 17)),
                   if (widget.header.description != null &&
                       widget.header.description!.isNotEmpty)
                     Text(widget.header.description!,
-                        style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                        style: const TextStyle(
+                            fontSize: 11, color: Colors.white70)),
                 ],
               ),
         foregroundColor: Colors.white,
@@ -125,10 +153,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.history),
             onPressed: () async {
               await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) =>
-                          HistoryScreen(headerId: widget.header.id!)));
+                context,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        HistoryScreen(headerId: widget.header.id!)),
+              );
               _loadData();
             },
           ),
@@ -140,9 +169,15 @@ class _HomeScreenState extends State<HomeScreen> {
               onRefresh: _loadData,
               child: ListView(
                 children: [
-                  if (!_isSearching) _buildMonthSelector(),
+                  // Filter bar selalu tampil (kecuali saat search)
+                  if (!_isSearching) _buildFilterBar(),
+                  // Month selector hanya tampil saat filter = bulan
+                  if (!_isSearching &&
+                      _activeFilter == TransactionFilter.month)
+                    _buildMonthSelector(),
                   if (!_isSearching) _buildSummaryCards(formatter),
-                  if (!_isSearching && (_summary['income']! > 0 || _summary['expense']! > 0))
+                  if (!_isSearching &&
+                      (_summary['income']! > 0 || _summary['expense']! > 0))
                     _buildChart(),
                   _buildTransactionList(formatter),
                 ],
@@ -155,36 +190,122 @@ class _HomeScreenState extends State<HomeScreen> {
                 final result = await Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) =>
-                          AddTransactionScreen(headerId: widget.header.id!)),
+                      builder: (_) => AddTransactionScreen(
+                          headerId: widget.header.id!)),
                 );
                 if (result == true) _loadData();
               },
+              icon: const Icon(Icons.add),
               label: const Text('Tambah'),
             ),
     );
   }
 
-  Widget _buildMonthSelector() {
+  // ── Filter Bar ───────────────────────────────────────────────
+
+  Widget _buildFilterBar() {
     final themeColor = Theme.of(context).primaryColor;
     return Container(
       color: themeColor,
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: Row(
+        children: [
+          _filterChip(
+            label: 'Semua',
+            icon: Icons.list_alt,
+            selected: _activeFilter == TransactionFilter.all,
+            onTap: () {
+              if (_activeFilter != TransactionFilter.all) {
+                setState(() => _activeFilter = TransactionFilter.all);
+                _loadData();
+              }
+            },
+          ),
+          const SizedBox(width: 8),
+          _filterChip(
+            label: 'Per Bulan',
+            icon: Icons.calendar_month,
+            selected: _activeFilter == TransactionFilter.month,
+            onTap: () {
+              if (_activeFilter != TransactionFilter.month) {
+                setState(() => _activeFilter = TransactionFilter.month);
+                _loadData();
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterChip({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : Colors.white.withValues(alpha: 0.2),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? Colors.white : Colors.white54,
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon,
+                size: 15,
+                color: selected
+                    ? Theme.of(context).primaryColor
+                    : Colors.white),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: selected
+                    ? Theme.of(context).primaryColor
+                    : Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Month Selector ───────────────────────────────────────────
+
+  Widget _buildMonthSelector() {
+    final themeColor = Theme.of(context).primaryColor;
+    return Container(
+      color: themeColor.withValues(alpha: 0.85),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           IconButton(
             icon: const Icon(Icons.chevron_left, color: Colors.white),
             onPressed: () {
-              setState(() => _selectedMonth =
-                  DateTime(_selectedMonth.year, _selectedMonth.month - 1));
+              setState(() => _selectedMonth = DateTime(
+                  _selectedMonth.year, _selectedMonth.month - 1));
               _loadData();
             },
           ),
           Text(
             DateFormat('MMMM yyyy').format(_selectedMonth),
             style: const TextStyle(
-                color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold),
           ),
           IconButton(
             icon: const Icon(Icons.chevron_right, color: Colors.white),
@@ -202,13 +323,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // ── Summary Cards ────────────────────────────────────────────
+
   Widget _buildSummaryCards(NumberFormat formatter) {
     final initialBalance = _summary['initial_balance'] ?? 0;
     final themeColor = Theme.of(context).primaryColor;
+
+    // Label pemasukan/pengeluaran sesuai filter
+    final periodLabel = _activeFilter == TransactionFilter.month
+        ? DateFormat('MMM yyyy').format(_selectedMonth)
+        : 'Semua';
+
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
+          // Saldo card — selalu total semua transaksi
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
@@ -234,22 +364,43 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 6),
                   Text(
                     'Saldo awal: ${formatter.format(initialBalance)}',
-                    style: const TextStyle(color: Colors.white60, fontSize: 12),
+                    style:
+                        const TextStyle(color: Colors.white60, fontSize: 12),
                   ),
                 ],
+                const SizedBox(height: 4),
+                const Text(
+                  'Total semua transaksi',
+                  style: TextStyle(color: Colors.white54, fontSize: 11),
+                ),
               ],
             ),
           ),
           const SizedBox(height: 12),
+          // Pemasukan & Pengeluaran — sesuai filter
           Row(
             children: [
               Expanded(
-                  child: _summaryCard('Pemasukan', _summary['income']!,
-                      Colors.green, Icons.arrow_downward, formatter)),
+                child: _summaryCard(
+                  'Pemasukan',
+                  _summary['income']!,
+                  Colors.green,
+                  Icons.arrow_downward,
+                  formatter,
+                  subtitle: periodLabel,
+                ),
+              ),
               const SizedBox(width: 12),
               Expanded(
-                  child: _summaryCard('Pengeluaran', _summary['expense']!,
-                      Colors.red, Icons.arrow_upward, formatter)),
+                child: _summaryCard(
+                  'Pengeluaran',
+                  _summary['expense']!,
+                  Colors.red,
+                  Icons.arrow_upward,
+                  formatter,
+                  subtitle: periodLabel,
+                ),
+              ),
             ],
           ),
         ],
@@ -257,15 +408,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _summaryCard(String label, double amount, Color color, IconData icon,
-      NumberFormat formatter) {
+  Widget _summaryCard(
+    String label,
+    double amount,
+    Color color,
+    IconData icon,
+    NumberFormat formatter, {
+    String? subtitle,
+  }) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)
+          BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)
         ],
       ),
       child: Row(
@@ -280,12 +438,19 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label,
-                    style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                Text(formatter.format(amount),
-                    style: TextStyle(
-                        color: color,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13)),
+                    style:
+                        TextStyle(color: Colors.grey[600], fontSize: 12)),
+                Text(
+                  formatter.format(amount),
+                  style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13),
+                ),
+                if (subtitle != null)
+                  Text(subtitle,
+                      style: TextStyle(
+                          color: Colors.grey[400], fontSize: 10)),
               ],
             ),
           ),
@@ -293,6 +458,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  // ── Chart ────────────────────────────────────────────────────
 
   Widget _buildChart() {
     final income = _summary['income']!;
@@ -306,14 +473,20 @@ class _HomeScreenState extends State<HomeScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)
+          BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Distribusi',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(
+            _activeFilter == TransactionFilter.month
+                ? 'Distribusi ${DateFormat('MMMM yyyy').format(_selectedMonth)}'
+                : 'Distribusi Semua Transaksi',
+            style:
+                const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
           const SizedBox(height: 16),
           SizedBox(
             height: 150,
@@ -323,18 +496,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   PieChartSectionData(
                     value: income,
                     color: Colors.green,
-                    title: '${(income / total * 100).toStringAsFixed(0)}%',
+                    title:
+                        '${(income / total * 100).toStringAsFixed(0)}%',
                     radius: 60,
                     titleStyle: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold),
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold),
                   ),
                   PieChartSectionData(
                     value: expense,
                     color: Colors.red,
-                    title: '${(expense / total * 100).toStringAsFixed(0)}%',
+                    title:
+                        '${(expense / total * 100).toStringAsFixed(0)}%',
                     radius: 60,
                     titleStyle: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold),
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold),
                   ),
                 ],
                 sectionsSpace: 2,
@@ -361,13 +538,14 @@ class _HomeScreenState extends State<HomeScreen> {
         Container(
             width: 12,
             height: 12,
-            decoration:
-                BoxDecoration(color: color, shape: BoxShape.circle)),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 6),
         Text(label, style: const TextStyle(fontSize: 13)),
       ],
     );
   }
+
+  // ── Transaction List ─────────────────────────────────────────
 
   Widget _buildTransactionList(NumberFormat formatter) {
     return Padding(
@@ -375,8 +553,11 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(_isSearching ? 'Hasil Pencarian' : 'Transaksi Terbaru',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(
+            _isSearching ? 'Hasil Pencarian' : 'Transaksi',
+            style:
+                const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
           const SizedBox(height: 8),
           if (_filteredTransactions.isEmpty)
             _buildEmptyState()
@@ -396,10 +577,11 @@ class _HomeScreenState extends State<HomeScreen> {
             TextButton(
               onPressed: () async {
                 await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) =>
-                            HistoryScreen(headerId: widget.header.id!)));
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          HistoryScreen(headerId: widget.header.id!)),
+                );
                 _loadData();
               },
               child: const Text('Lihat semua transaksi'),
@@ -428,15 +610,29 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
-    
-    return const Center(
+
+    final msg = _activeFilter == TransactionFilter.month
+        ? 'Belum ada transaksi di ${DateFormat('MMMM yyyy').format(_selectedMonth)}'
+        : 'Belum ada transaksi';
+
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(32),
-        child: Text('Belum ada transaksi bulan ini',
-            style: TextStyle(color: Colors.grey)),
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          children: [
+            Icon(Icons.receipt_long_outlined,
+                size: 60, color: Colors.grey[300]),
+            const SizedBox(height: 12),
+            Text(msg,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: Colors.grey[500])),
+          ],
+        ),
       ),
     );
   }
+
+  // ── Actions ──────────────────────────────────────────────────
 
   Future<void> _deleteTransaction(int id) async {
     final confirm = await showDialog<bool>(

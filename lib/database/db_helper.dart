@@ -237,7 +237,46 @@ class DBHelper {
         ? (headerResult.first['initial_balance'] as num?)?.toDouble() ?? 0
         : 0.0;
 
-    final transactions = await getTransactionsByHeaderAndMonth(headerId, year, month);
+    // Saldo selalu dihitung dari semua transaksi (tidak difilter bulan)
+    final allTransactions = await getTransactionsByHeader(headerId);
+    double totalIncome = 0;
+    double totalExpense = 0;
+    for (var t in allTransactions) {
+      if (t.type == TransactionType.income) {
+        totalIncome += t.amount;
+      } else {
+        totalExpense += t.amount;
+      }
+    }
+
+    // Pemasukan & pengeluaran difilter per bulan
+    final monthTransactions = await getTransactionsByHeaderAndMonth(headerId, year, month);
+    double income = 0;
+    double expense = 0;
+    for (var t in monthTransactions) {
+      if (t.type == TransactionType.income) {
+        income += t.amount;
+      } else {
+        expense += t.amount;
+      }
+    }
+    return {
+      'initial_balance': initialBalance,
+      'income': income,
+      'expense': expense,
+      'balance': initialBalance + totalIncome - totalExpense,
+    };
+  }
+
+  /// Summary tanpa filter bulan — saldo, pemasukan, pengeluaran semua transaksi
+  Future<Map<String, double>> getSummaryByHeader(int headerId) async {
+    final db = await database;
+    final headerResult = await db.query('transaction_headers', where: 'id = ?', whereArgs: [headerId]);
+    final initialBalance = headerResult.isNotEmpty
+        ? (headerResult.first['initial_balance'] as num?)?.toDouble() ?? 0
+        : 0.0;
+
+    final transactions = await getTransactionsByHeader(headerId);
     double income = 0;
     double expense = 0;
     for (var t in transactions) {
