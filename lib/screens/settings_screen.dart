@@ -69,6 +69,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: '1.0.0',
             onTap: null,
           ),
+          _buildMenuItem(
+            context,
+            icon: Icons.info_outline,
+            title: 'Created By',
+            subtitle: 'Tesmo-Tech',
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (BuildContext context) {
+                  return AlertDialog(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    title: const Text('Tentang Pengembang'),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircleAvatar(
+                          radius: 40,
+                          backgroundColor: Colors.blueAccent,
+                          child: Icon(Icons.person, size: 50, color: Colors.white),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Tesmo-Tech',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Aplikasi ini dikembangkan dari keresahan mencari aplikasi pencatatan keuangan harian yang bebas iklan.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Tutup'),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
         ],
       ),
     );

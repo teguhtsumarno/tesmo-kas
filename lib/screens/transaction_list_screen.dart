@@ -75,7 +75,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     super.dispose();
   }
 
-  // ── Data Loading ─────────────────────────────────────────────
+  // ΓöÇΓöÇ Data Loading ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
@@ -153,7 +153,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     }
   }
 
-  // ── Search ───────────────────────────────────────────────────
+  // ΓöÇΓöÇ Search ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   void _filterTransactions(String query) {
     setState(() {
@@ -171,7 +171,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     });
   }
 
-  // ── Build ────────────────────────────────────────────────────
+  // ΓöÇΓöÇ Build ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +220,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
               });
             },
           ),
-          // Tombol filter — badge merah jika ada filter aktif
+          // Tombol filter ΓÇö badge merah jika ada filter aktif
           Stack(
             alignment: Alignment.center,
             children: [
@@ -267,7 +267,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [
-                  // Active filter strip — tampil jika ada filter aktif
+                  // Active filter strip ΓÇö tampil jika ada filter aktif
                   if (!_isSearching) _buildActiveFilterStrip(),
                   // Month selector hanya tampil saat filter = bulan
                   if (!_isSearching &&
@@ -299,7 +299,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     );
   }
 
-  // ── Filter Sheet ─────────────────────────────────────────────
+  // ΓöÇΓöÇ Filter Sheet ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   void _showFilterSheet() {
     final themeColor = Theme.of(context).primaryColor;
@@ -372,7 +372,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                   const Divider(),
                   const SizedBox(height: 8),
 
-                  // ── Periode ──────────────────────────────────
+                  // ΓöÇΓöÇ Periode ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
                   Text('Periode',
                       style: TextStyle(
                           fontSize: 13,
@@ -401,7 +401,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                     ],
                   ),
 
-                  // Month picker — muncul jika pilih Per Bulan
+                  // Month picker ΓÇö muncul jika pilih Per Bulan
                   if (tempPeriod == TransactionFilter.month) ...[
                     const SizedBox(height: 12),
                     Container(
@@ -449,7 +449,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
 
                   const SizedBox(height: 16),
 
-                  // ── Tipe Transaksi ────────────────────────────
+                  // ΓöÇΓöÇ Tipe Transaksi ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
                   Text('Tipe Transaksi',
                       style: TextStyle(
                           fontSize: 13,
@@ -495,7 +495,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
 
                   const SizedBox(height: 16),
 
-                  // ── Kategori ──────────────────────────────────
+                  // ΓöÇΓöÇ Kategori ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
                   Text('Kategori',
                       style: TextStyle(
                           fontSize: 13,
@@ -545,7 +545,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
 
                   const SizedBox(height: 24),
 
-                  // ── Tombol Terapkan ───────────────────────────
+                  // ΓöÇΓöÇ Tombol Terapkan ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -619,7 +619,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     );
   }
 
-  // ── Active Filter Strip ───────────────────────────────────────
+  // ΓöÇΓöÇ Active Filter Strip ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   /// Strip tipis di bawah AppBar yang menampilkan filter aktif
   Widget _buildActiveFilterStrip() {
@@ -655,7 +655,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                   fontWeight: FontWeight.w500)),
           Expanded(
             child: Text(
-              activeLabels.join(' · '),
+              activeLabels.join(' ┬╖ '),
               style: TextStyle(
                   fontSize: 12,
                   color: themeColor,
@@ -680,7 +680,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     );
   }
 
-  // ── Month Display ────────────────────────────────────────────
+  // ΓöÇΓöÇ Month Display ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   /// Strip info bulan yang dipilih (read-only, navigasi via filter sheet)
   Widget _buildMonthSelector() {
@@ -705,7 +705,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     );
   }
 
-  // ── Summary Cards ────────────────────────────────────────────
+  // ΓöÇΓöÇ Summary Cards ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   Widget _buildSummaryCards(NumberFormat formatter) {
     final initialBalance = _summary['initial_balance'] ?? 0;
@@ -720,7 +720,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          // Saldo card — selalu total semua transaksi
+          // Saldo card ΓÇö selalu total semua transaksi
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
@@ -759,7 +759,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          // Pemasukan & Pengeluaran — sesuai filter
+          // Pemasukan & Pengeluaran ΓÇö sesuai filter
           Row(
             children: [
               Expanded(
@@ -841,7 +841,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     );
   }
 
-  // ── Chart ────────────────────────────────────────────────────
+  // ΓöÇΓöÇ Chart ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   Widget _buildChart() {
     final income = _summary['income']!;
@@ -927,7 +927,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     );
   }
 
-  // ── Transaction List ─────────────────────────────────────────
+  // ΓöÇΓöÇ Transaction List ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   Widget _buildTransactionList(NumberFormat formatter) {
     return Padding(
@@ -1023,7 +1023,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     );
   }
 
-  // ── Actions ──────────────────────────────────────────────────
+  // ΓöÇΓöÇ Actions ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   Future<void> _deleteTransaction(int id) async {
     final confirm = await showDialog<bool>(

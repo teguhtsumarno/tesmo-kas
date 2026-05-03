@@ -103,6 +103,14 @@ class _SplashScreenState extends State<SplashScreen>
                       letterSpacing: 1,
                     ),
                   ),
+                  Text(
+                    'Copyright © 2026 Tesmo-Tech',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: 12,
+                      letterSpacing: 1,
+                    ),
+                  ),
                   const SizedBox(height: 48),
                   SizedBox(
                     width: 32,
